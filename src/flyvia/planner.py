@@ -58,7 +58,7 @@ def plan(q):
     if not isinstance(q, dict):
         raise ValueError("Expected JSON object")
     a, b, d, days, via = (q[k] for k in ("a", "b", "date", "days", "via"))
-    if not isinstance(via, list) or len(via) > 5 or type(days) is not int or not 1 <= days <= 30:
+    if not isinstance(via, list) or len(via) > 16 or type(days) is not int or not 1 <= days <= 30:
         raise ValueError()
     codes = [a, b] + via
     if not all(isinstance(c, str) for c in [*codes, d]):
@@ -102,8 +102,10 @@ def plan(q):
             issues[name] = getattr(exc, "reason", "provider_error")
             failure("route_failed", request=rid, via=name, origin=a, destination=b, day=d)
             errors.append(name)
+    routes.sort(key=lambda r: sum(t["price"] for t in r["legs"]))
+    stops = [r for r in routes if "via" in r][:10]
     return dict(
-        routes=sorted(routes, key=lambda r: sum(t["price"] for t in r["legs"])),
+        routes=[r for r in routes if "via" not in r or r in stops],
         errors=errors,
         requestId=rid,
         issues=issues,

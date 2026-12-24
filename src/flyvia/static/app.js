@@ -33,7 +33,14 @@ const city = (x) => cities[x]?.[0] || x,
 let issueText = "",
   googleUrl = "",
   requestId = "";
-let q = { a: "JFK", b: "FOC", date: add(today, 30), days: 3, via: [] },
+let q = {
+    a: "JFK",
+    b: "FOC",
+    date: add(today, 30),
+    days: 3,
+    mode: "price",
+    via: [],
+  },
   current,
   live = true,
   routes = [],
@@ -81,7 +88,7 @@ function fields() {
   $("dateLabel").textContent = q.date.replaceAll("-", " / ");
   $("days").textContent = q.days + " 天";
   $("via").textContent = !q.via.length
-    ? "自动推荐"
+    ? modes[q.mode]
     : q.via.length === 1
       ? city(q.via[0])
       : "已选 " + q.via.length + " 城";
@@ -123,52 +130,80 @@ function pick(k) {
     if (e.target.dataset.code) {
       q[k] = e.target.dataset.code;
       q.via = q.via.filter((x) => x !== q[k]);
+      if (!q.via.length && q.mode === "manual") q.mode = "price";
       fields();
       dlg.close();
     }
   };
 }
 function choose() {
-  let list = [...q.via];
+  let mode = q.mode,
+    list = [...q.via];
   show(
     "选择中途城市",
-    '<p>最多选 5 个城市。清空选择后自动推荐。</p><button id="auto" class="chip">自动推荐</button><div class="grid" id="choices"></div><button class="primary" id="apply">确定</button>',
+    '<div class="tabs" id="modes"></div><p id="hint"></p><div class="grid" id="choices"></div><button class="primary" id="apply">确定</button>',
   );
   function fill() {
-    $("auto").classList.toggle("on", !list.length);
-    $("choices").innerHTML = Object.keys(cities)
-      .filter((c) => ![q.a, q.b].includes(c))
+    $("modes").innerHTML = Object.entries(modes)
       .map(
-        (c) =>
-          "<button " +
-          (list.length === 5 && !list.includes(c) ? "disabled" : "") +
-          ' class="' +
-          (list.includes(c) ? "on" : "") +
-          '" data-code="' +
-          c +
+        ([id, name]) =>
+          '<button data-mode="' +
+          id +
+          '" class="' +
+          (mode === id ? "on" : "") +
           '">' +
-          city(c) +
+          name +
           "</button>",
       )
       .join("");
+    let manual = mode === "manual",
+      pool = manual
+        ? Object.keys(cities).filter((c) => ![q.a, q.b].includes(c))
+        : hubs(q.a, q.b, mode);
+    $("hint").textContent = manual
+      ? "手动选择 1 至 10 个中途机场。"
+      : mode === "popular"
+        ? "按精选旅行城市顺序推荐 10 城，非实时热度榜。"
+        : "比较以下 " +
+          pool.length +
+          " 城的两张机票合计，展示有报价的前 10 城。";
+    $("choices").innerHTML = pool
+      .map((c) =>
+        manual
+          ? '<button data-code="' +
+            c +
+            '" ' +
+            (list.length >= 10 && !list.includes(c) ? "disabled" : "") +
+            ' class="' +
+            (list.includes(c) ? "on" : "") +
+            '">' +
+            city(c) +
+            "</button>"
+          : '<span class="chip">' + city(c) + "</span>",
+      )
+      .join("");
+    $("apply").disabled = manual && !list.length;
   }
-  fill();
+  $("modes").onclick = (e) => {
+    if (e.target.dataset.mode) {
+      mode = e.target.dataset.mode;
+      fill();
+    }
+  };
   $("choices").onclick = (e) => {
-    let c = e.target.dataset.code;
+    const c = e.target.dataset.code;
     if (c) {
       list = list.includes(c) ? list.filter((x) => x !== c) : list.concat(c);
       fill();
     }
   };
-  $("auto").onclick = () => {
-    list = [];
-    fill();
-  };
   $("apply").onclick = () => {
-    q.via = list;
+    q.mode = mode;
+    q.via = mode === "manual" ? list : [];
     fields();
     dlg.close();
   };
+  fill();
 }
 function stay() {
   show(
@@ -206,7 +241,9 @@ function visible() {
   return routes
     .map((r, i) => i)
     .filter((i) => !tab || (tab === 1) === !!routes[i].via)
-    .sort((a, b) => (desc ? b - a : a - b));
+    .sort((a, b) =>
+      desc === null ? 0 : (desc ? -1 : 1) * (cost(routes[a]) - cost(routes[b])),
+    );
 }
 function setTab(t) {
   tab = t;
@@ -252,9 +289,9 @@ function render() {
     (errors.length && !ids.length
       ? "查询未完成"
       : "共 " + ids.length + " 个方案") +
-    '<button onclick="desc=!desc;render()">' +
+    '<button onclick="desc=desc===null?false:desc===false?true:current.mode===&quot;popular&quot;?null:false;render()">' +
     I("ArrowUpDown") +
-    (desc ? "价格从高到低" : "价格从低到高") +
+    (desc === null ? "热门顺序" : desc ? "价格从高到低" : "价格从低到高") +
     "</button></div>";
   $("results").innerHTML =
     (errors.length
@@ -293,7 +330,7 @@ function render() {
           art(via || "plane") +
           "<div><h3>" +
           title(r) +
-          (i === 0 && routes.length > 1
+          (cost(r) === Math.min(...routes.map(cost)) && routes.length > 1
             ? ' <span class="tag">最低价</span>'
             : "") +
           "</h3><p>" +
@@ -425,13 +462,13 @@ function favorites() {
 }
 async function run() {
   if (loading) return;
-  current = { ...q, via: q.via.length ? [...q.via] : hubs(q.a, q.b) };
+  current = { ...q, via: q.via.length ? [...q.via] : hubs(q.a, q.b, q.mode) };
   issueText = googleUrl = requestId = "";
   loading = true;
   routes = [];
   errors = [];
   tab = 0;
-  desc = false;
+  desc = q.mode === "popular" ? null : false;
   selected = 0;
   reset();
   render();
@@ -446,6 +483,13 @@ async function run() {
     if (!res.ok) throw Error();
     let result = await res.json();
     routes = result.routes;
+    if (current.mode === "popular")
+      routes.sort(
+        (x, y) =>
+          (x.via ? current.via.indexOf(x.via) : 100) -
+          (y.via ? current.via.indexOf(y.via) : 100),
+      );
+    current.via = routes.filter((r) => r.via).map((r) => r.via);
     errors = result.errors;
     const reasons = Object.values(result.issues || {})
       .join("+")
@@ -693,6 +737,9 @@ function draw() {
       [0, off * 2],
       [-width * 0.65, -off],
       [width * 0.65, off],
+      ...[3, -3, 4, -4, 5, -5].flatMap((n) =>
+        [0, -width, width].map((u) => [u, n * (height + 5)]),
+      ),
     );
     let xx, yy;
     for (let [u, v] of opts) {
@@ -756,7 +803,7 @@ function init() {
   fields();
   $("status").className = "live";
   $("status").textContent = "实时查询";
-  current = { ...q, via: hubs(q.a, q.b) };
+  current = { ...q, via: hubs(q.a, q.b, q.mode) };
   render();
   $("results").innerHTML =
     '<p class="empty">点击搜索航班，通过 Fast Flights 查询人民币票价。无需 API 密钥。</p>';

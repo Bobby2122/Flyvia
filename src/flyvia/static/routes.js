@@ -32,28 +32,46 @@ const cities = {
 function add(date, n) {
   return new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10);
 }
-function hubs(a, b) {
-  const group = [
-    "NRT",
-    "FCO",
-    "DXB",
-    "SIN",
-    "HEL",
-    "ICN",
-    "HKG",
-    "LHR",
-    "CDG",
-    "IST",
-    "PVG",
-    "SFO",
-    "TPE",
-    "BKK",
-    "AMS",
-    "LAX",
-    "PEK",
-  ];
-  if ([a, b].includes("JFK") && [a, b].includes("FOC"))
-    return group.slice(0, 5);
+// A curated travel shortlist, not a live popularity feed.
+const popular =
+  "NRT CDG BKK LHR FCO SIN DXB ICN HKG IST AMS KUL PVG TPE LAX SYD JFK PEK".split(
+    " ",
+  );
+const modes = { price: "低价优先", popular: "热门城市", manual: "手动选择" };
+function hubs(a, b, mode = "price") {
+  const metro = (c) => ({ HND: "NRT", EWR: "JFK" })[c] || c;
+  const pool =
+    mode === "popular"
+      ? popular
+      : [
+          "HKG",
+          "ICN",
+          "PVG",
+          "TPE",
+          "NRT",
+          "SIN",
+          "CAN",
+          "PEK",
+          "BKK",
+          "KUL",
+          "IST",
+          "DXB",
+          "LAX",
+          "SFO",
+          "LHR",
+          "CDG",
+          "FCO",
+          "HEL",
+          "YVR",
+          "AMS",
+          "SEA",
+          "ORD",
+          "SYD",
+          "JFK",
+        ];
+  const options = pool.filter((c) => ![metro(a), metro(b)].includes(c));
+  if (mode === "popular") return options.slice(0, 10);
+  // Keep major connecting airports, then include nearby alternatives for each market.
   function distance(x, y) {
     let [, u, v] = cities[x],
       [, U, V] = cities[y],
@@ -72,9 +90,9 @@ function hubs(a, b) {
   function score(c) {
     return distance(a, c) + distance(b, c);
   }
-  return group
-    .filter((x) => Math.min(distance(a, x), distance(b, x)) > 0.03)
+  return options
+    .filter((c) => Math.min(distance(a, c), distance(b, c)) > 0.03)
     .sort((x, y) => score(x) - score(y))
-    .slice(0, 5);
+    .slice(0, 16);
 }
 const cost = (r) => r.legs.reduce((s, l) => s + l.price, 0);
