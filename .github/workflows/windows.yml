@@ -1,0 +1,45 @@
+name: Windows ZIP
+on: [push]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download GitHub source ZIP and test startup and recovery
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'flyvia.zip'
+          Invoke-WebRequest "https://codeload.github.com/$env:GITHUB_REPOSITORY/zip/$env:GITHUB_SHA" -OutFile $zip
+          $root = Join-Path $env:RUNNER_TEMP 'Flyvia test'
+          Expand-Archive $zip $root
+          Set-Location (Get-ChildItem $root -Directory | Select-Object -First 1).FullName
+          function Test-Launch {
+            & .\Flyvia.bat --version
+            if ($LASTEXITCODE -ne 0) { throw 'Launcher failed' }
+            & .\.venv\Scripts\python.exe -I -c "import encodings,ssl,flyvia.cli,sys,pathlib; assert pathlib.Path(sys.prefix).resolve()==pathlib.Path('.venv').resolve()"
+            if ($LASTEXITCODE -ne 0) { throw 'Invalid environment' }
+          }
+          if (Test-Path .venv) { throw 'Not clean' }
+          Test-Launch
+          Set-Content .venv\marker 'first'
+          Test-Launch
+          if (!(Test-Path .venv\marker) -or (Test-Path .flyvia-backups)) { throw 'Recreated healthy environment' }
+          Set-Content .venv\pyvenv.cfg 'home = Z:\nonexistent' -Encoding ascii
+          Test-Launch
+          if (!(Test-Path .flyvia-backups\.venv-*\marker)) { throw 'Backup missing' }
+          Remove-Item .venv\Scripts\python.exe
+          Test-Launch
+          if (@(Get-ChildItem .flyvia-backups -Directory -Force).Count -ne 2) { throw 'Expected two backups' }
+          $p = Start-Process cmd.exe -ArgumentList '/c Flyvia.bat --no-browser --port 48178' -PassThru
+          try {
+            Start-Sleep 5
+            $status = Invoke-RestMethod http://127.0.0.1:48178/api/search
+            if (!$status.live) { throw 'Server not ready' }
+            Write-Output 'Fresh install, reuse, recovery and server passed'
+          } finally { if (!$p.HasExited) { taskkill /PID $p.Id /T /F } }
