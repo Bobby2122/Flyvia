@@ -13,6 +13,8 @@
 
 第一次启动会联网，在项目目录创建独立的 `.venv`，安装应用并打开浏览器。若只有 Python 3.9，脚本会通过 pip 安装 uv 到 `.bootstrap`，再自动下载独立的 Python 3.12。应用运行需要 Python 3.10 以上。脚本不修改系统 Python 或全局 PATH。后续双击同一脚本即可启动。使用时保留终端窗口，按 **Ctrl+C** 停止。
 
+macOS 启动器会先验证虚拟环境、标准库和 Flyvia 依赖。发现损坏后，安装器会把旧环境移到项目下的 `.flyvia-backups/`，再联网重建。首次安装中断后可重新启动。若遇到旧版的 `/install` 或 `No module named 'encodings'` 错误，请使用新版启动脚本。可在终端运行 `./Flyvia.command --version` 检查安装。
+
 若 macOS 解压后缺少可执行权限，在项目目录运行 `sh Flyvia.command`。Windows 请先解压，避免从压缩包预览窗口运行。移动已安装的应用时，建议在新目录重新解压原始源码并启动，虚拟环境含有绝对路径。
 
 ## 使用 flyvia 命令
