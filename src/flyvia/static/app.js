@@ -162,11 +162,15 @@ function choose() {
         : hubs(q.a, q.b, mode);
     $("hint").textContent = manual
       ? "手动选择 1 至 10 个中途机场。"
-      : mode === "popular"
-        ? "按精选旅行城市顺序推荐 10 城，非实时热度榜。"
-        : "比较以下 " +
-          pool.length +
-          " 城的两张机票合计，展示有报价的前 10 城。";
+      : mode === "elapsed"
+        ? "按首次起飞到最终抵达的总时长选前 10 城，含转机与停留。"
+        : mode === "flying"
+          ? "按各段航班时长之和选前 10 城，不含转机等待和停留。"
+          : mode === "popular"
+            ? "按精选旅行城市顺序推荐 10 城，非实时热度榜。"
+            : "比较以下 " +
+              pool.length +
+              " 城的两张机票合计，展示有报价的前 10 城。";
     $("choices").innerHTML = pool
       .map((c) =>
         manual
@@ -230,7 +234,7 @@ function stay() {
 function info() {
   show(
     "票价与数据来源",
-    "<p>通过 Fast Flights 查询 Google Flights，不需要 API 密钥。报价在本机内存缓存 15 分钟，收藏保存在当前浏览器。查询会将机场、日期等行程条件发送到 Google。</p><p>单程 · 1 位成人 · 经济舱 · 人民币。常规行程分别展示直飞和转机的低价结果。分票行程先选返回结果中价格最低的第一张票，再按当地抵达日查询第二张票，可能错过其他组合。</p><p>地图连线仅示意城市关系。分开购票需自行核实签证、行李和改签规则。</p>",
+    "<p>通过 Fast Flights 查询 Google Flights，不需要 API 密钥。报价在本机内存缓存 15 分钟，收藏保存在当前浏览器。查询会将机场、日期等行程条件发送到 Google。</p><p>单程 · 1 位成人 · 经济舱 · 人民币。常规行程分别展示直飞和转机的低价结果。低价模式先选低价首票。时间模式按当地抵达日分别查下一程，比较可用组合。</p><p>地图连线仅示意城市关系。分开购票需自行核实签证、行李和改签规则。</p>",
   );
 }
 const title = (r) =>
@@ -289,9 +293,13 @@ function render() {
     (errors.length && !ids.length
       ? "查询未完成"
       : "共 " + ids.length + " 个方案") +
-    '<button onclick="desc=desc===null?false:desc===false?true:current.mode===&quot;popular&quot;?null:false;render()">' +
+    '<button onclick="desc=desc===null?false:desc===false?true:current.mode!==&quot;price&quot;&&current.mode!==&quot;manual&quot;?null:false;render()">' +
     I("ArrowUpDown") +
-    (desc === null ? "热门顺序" : desc ? "价格从高到低" : "价格从低到高") +
+    (desc === null
+      ? modes[current.mode]
+      : desc
+        ? "价格从高到低"
+        : "价格从低到高") +
     "</button></div>";
   $("results").innerHTML =
     (errors.length
@@ -335,8 +343,12 @@ function render() {
             : "") +
           "</h3><p>" +
           (via ? "停留 " + current.days + " 天 · " : "") +
-          ff.length +
-          ' 段航班</p></div><b class="price"><span>¥ </span>' +
+          (current.mode === "elapsed"
+            ? "总计 " + duration(r.elapsed)
+            : current.mode === "flying"
+              ? "飞行 " + duration(r.flying)
+              : ff.length + " 段航班") +
+          '</p></div><b class="price"><span>¥ </span>' +
           money(cost(r)).slice(1) +
           '</b></div><div class="row bottom"><span><i class="color" style="--c:' +
           color(i) +
@@ -375,6 +387,13 @@ function detail(i, item) {
       " · " +
       query.date +
       " · 当地时间</p>" +
+      (r.elapsed != null
+        ? '<div class="notice">总行程 ' +
+          duration(r.elapsed) +
+          " · 飞行 " +
+          duration(r.flying) +
+          "</div>"
+        : "") +
       r.legs
         .map(
           (l, j) =>
@@ -468,7 +487,7 @@ async function run() {
   routes = [];
   errors = [];
   tab = 0;
-  desc = q.mode === "popular" ? null : false;
+  desc = ["popular", "elapsed", "flying"].includes(q.mode) ? null : false;
   selected = 0;
   reset();
   render();

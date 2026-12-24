@@ -37,7 +37,13 @@ const popular =
   "NRT CDG BKK LHR FCO SIN DXB ICN HKG IST AMS KUL PVG TPE LAX SYD JFK PEK".split(
     " ",
   );
-const modes = { price: "低价优先", popular: "热门城市", manual: "手动选择" };
+const modes = {
+  price: "低价优先",
+  popular: "热门城市",
+  elapsed: "总行程最短",
+  flying: "飞行时间最短",
+  manual: "手动选择",
+};
 function hubs(a, b, mode = "price") {
   const metro = (c) => ({ HND: "NRT", EWR: "JFK" })[c] || c;
   const pool =

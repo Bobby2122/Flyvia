@@ -21,6 +21,7 @@ classifiers = [
   "Topic :: Internet :: WWW/HTTP"
 ]
 dependencies = [
+  "tzdata>=2024.1; sys_platform == 'win32'",
   "fast-flights==3.1.0",
   "primp>=2.0.3,<3",
   "selectolax>=0.3.21,<2",
