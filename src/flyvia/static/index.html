@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Flyvia 飞途 · 航线探索</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <strong
+      ><svg width="38" height="38" viewBox="0 0 40 40">
+        <rect width="40" height="40" rx="12" fill="#1768ff" />
+        <path d="M5 18 35 6 23 35 17 24 29 12 14 22Z" fill="white" />
+        <path d="m17 24-1 7 5-3" fill="#92daff" /></svg
+      >Flyvia <em>飞途</em></strong
+    >
+    <nav>
+      <button class="active" onclick="home()">
+        <i data-i="Compass"></i>航线探索</button
+      ><button onclick="favorites()"><i data-i="Heart"></i>我的收藏</button>
+    </nav>
+    <button id="status" onclick="info()">实时查询</button
+    ><span class="currency">简体中文　|　¥ CNY</span>
+  </header>
+  <main>
+    <div id="map">
+      <div id="world"></div>
+      <svg id="lines"></svg>
+      <div id="labels"></div>
+    </div>
+    <form id="search">
+      <button type="button" onclick="pick('a')">
+        <i data-i="PlaneTakeoff"></i><span>出发地<b id="from"></b></span>
+      </button>
+      <button
+        type="button"
+        id="swap"
+        aria-label="交换城市"
+        onclick="swapCities()"
+      >
+        <i data-i="ArrowRightLeft"></i>
+      </button>
+      <button type="button" onclick="pick('b')">
+        <i data-i="PlaneLanding"></i><span>目的地<b id="to"></b></span>
+      </button>
+      <label
+        ><i data-i="CalendarDays"></i><span>出发日期<b id="dateLabel"></b></span
+        ><input type="date" id="date" required
+      /></label>
+      <button type="button" onclick="choose()">
+        <i data-i="MapPin"></i><span>中途城市<b id="via"></b></span
+        ><i data-i="ChevronDown"></i>
+      </button>
+      <button type="button" onclick="stay()">
+        <i data-i="Clock3"></i><span>停留天数<b id="days"></b></span
+        ><i data-i="ChevronDown"></i>
+      </button>
+      <button class="primary" id="submit">
+        <i data-i="Search"></i>搜索航班
+      </button>
+    </form>
+    <aside>
+      <section id="summary"></section>
+      <div id="results"></div>
+    </aside>
+    <div class="controls">
+      <button onclick="zoom(1.25)" aria-label="放大">
+        <i data-i="Plus"></i></button
+      ><button onclick="zoom(0.8)" aria-label="缩小">
+        <i data-i="Minus"></i></button
+      ><button onclick="reset()" aria-label="复位">
+        <i data-i="Scan"></i>
+      </button>
+    </div>
+    <footer>
+      <span><u></u>停留行程</span><span><u></u>常规航班</span
+      ><span>价格为全程总价</span>
+    </footer>
+    <small>地形数据 © Natural Earth</small>
+  </main>
+  <dialog id="dialog"></dialog>
+  <script src="icons.js"></script>
+  <script src="routes.js"></script>
+  <script src="art.js"></script>
+  <script src="app.js"></script>
+</html>

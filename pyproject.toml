@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "flyvia"
+dynamic = ["version"]
+description = "Local flight search and multi-day stopover comparisons on an interactive relief map"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE.md", "src/flyvia/static/lucide-license.txt"]
+requires-python = ">=3.10"
+authors = [{name = "Flyvia contributors"}]
+keywords = ["flights", "stopover", "travel", "map", "fast-flights"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Web Environment",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Topic :: Internet :: WWW/HTTP"
+]
+dependencies = [
+  "fast-flights==3.1.0",
+  "primp>=2.0.3,<3",
+  "selectolax>=0.3.21,<2",
+  "typing-extensions>=4.12,<5",
+]
+
+[project.scripts]
+flyvia = "flyvia.cli:main"
+
+[tool.hatch.version]
+path = "src/flyvia/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/flyvia"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/README.md", "/LICENSE", "/NOTICE.md", "/pyproject.toml", "/requirements.txt", "/bootstrap.py", "/Flyvia.command", "/Flyvia.bat"]
